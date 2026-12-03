@@ -21,3 +21,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Wrangler local state (the local R2 bucket)
+.wrangler
