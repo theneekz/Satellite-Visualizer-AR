@@ -8,7 +8,9 @@
     "dev:xr": "vite --mode xr",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "functions": "scripts/serve-functions.sh",
+    "pull-satellites": "scripts/pull-satellites.sh"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.16.0",
@@ -34,6 +36,7 @@
     "prettier": "^3.9.10",
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
-    "webxr-layers-polyfill": "^1.1.0"
+    "webxr-layers-polyfill": "^1.1.0",
+    "wrangler": "^4.169.1"
   }
 }

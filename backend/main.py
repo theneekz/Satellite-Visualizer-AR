@@ -1,5 +1,7 @@
-"""Local development API. Serves /v2/satellites from the PostgreSQL database; Vite proxies /v2 here
-(see frontend/vite.config.ts).
+"""Older local development API. Serves /v2/satellites from PostgreSQL.
+`npm run dev` now runs the production Pages Function with Wrangler
+instead (see frontend/scripts/). To use this server, run it on port 8000
+in place of Wrangler; Vite proxies /v2 there.
 
 In production, publish.py uploads the same payload to Cloudflare R2, and a Pages Function
 (frontend/functions/v2/satellites.ts) serves it. The browser propagates positions itself.

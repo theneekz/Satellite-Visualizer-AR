@@ -8,7 +8,7 @@ A full-stack web app for exploring the roughly 32k objects orbiting Earth in rea
 
 ## Architecture Overview
 
-The frontend is React + TypeScript (Vite) with a hand-written WebGPU renderer for the globe and satellites, hosted on Cloudflare Pages. It downloads every satellite's metadata and mean elements once, as a gzipped protobuf from `/v2/satellites`, and propagates positions itself with satellite.js (SGP4) in a Web Worker. Positions are in TEME, SGP4's inertial frame, and the Earth mesh rotates by Greenwich Mean Sidereal Time (GMST) to match. A scheduled Python job on GitHub Actions downloads the OMM catalog from Spacebook a few times a day and uploads the payload to Cloudflare R2, where a Pages Function serves it; for local development, a FastAPI server builds the same payload from PostgreSQL.
+The frontend is React + TypeScript (Vite) with a hand-written WebGPU renderer for the globe and satellites, hosted on Cloudflare Pages. It downloads every satellite's metadata and mean elements once, as a gzipped protobuf from `/v2/satellites`, and propagates positions itself with satellite.js (SGP4) in a Web Worker. Positions are in TEME, SGP4's inertial frame, and the Earth mesh rotates by Greenwich Mean Sidereal Time (GMST) to match. A scheduled Python job on GitHub Actions downloads the OMM catalog from Spacebook a few times a day and uploads the payload to Cloudflare R2, where a Pages Function serves it. Local development runs the same Pages Function with Wrangler, against a local copy of the published payload.
 
 ## Frontend
 
@@ -62,7 +62,9 @@ Before uploading, the job reads the published object's metadata. It skips the up
 
 In production, the Pages Function `frontend/functions/v2/satellites.ts` serves `/v2/satellites` from the R2 bucket bound as `SATELLITES`. It passes the request's If-None-Match to R2, so a browser that has the current payload gets `304 Not Modified` with no body. Otherwise it returns the stored gzip bytes with `encodeBody: "manual"`, which keeps the Workers runtime from compressing them again. Requests for static assets don't invoke the Function.
 
-For local development, `main.py` (FastAPI) serves the same endpoint, and Vite proxies `/v2` to it. A lifespan hook reads every OMM record from PostgreSQL and builds the payload once, before the server accepts requests, and stores it on `app.state.payload`. If the database is unreachable, the error is logged, the server still starts, and the endpoint returns 503.
+For local development, `npm run dev` starts Vite and runs the same Function with `wrangler pages dev` on port 8000, and Vite proxies `/v2` to it. Wrangler simulates the `SATELLITES` R2 binding with a local bucket and uses production's compatibility date (`frontend/scripts/pages-env.sh`). `npm run pull-satellites` fills that bucket: it downloads the published object with Wrangler, gzips it again because Wrangler decompresses downloads, and stores it with the same headers as the publish job. Given a file, such as one from `publish.py --output`, it loads that payload instead, which tests `.proto` changes before they are published.
+
+`main.py` (FastAPI) is an older local server that builds the payload from PostgreSQL. `npm run dev` no longer starts it; run it from backend/ with `uvicorn main:app` in place of the Wrangler server. A lifespan hook reads every OMM record from PostgreSQL and builds the payload once, before the server accepts requests, and stores it on `app.state.payload`. If the database is unreachable, the error is logged, the server still starts, and the endpoint returns 503.
 
 Both build the payload with `satellites_payload.py`: the protobuf `OMMList`, gzipped once with `mtime=0`, and a version hash of the protobuf. The payload is immutable, and identical records produce identical bytes and the same version on any machine.
 
@@ -92,7 +94,8 @@ N/A
 
 - Frontend: React, WebGPU, @bufbuild/protobuf (with protoc-gen-es for codegen), satellite.js (SGP4), @tanstack/react-virtual, three (comparison renderer)
 - Hosting: Cloudflare Pages (static site and the `/v2/satellites` Function), Cloudflare R2 (the published payload), GitHub Actions (the publish job)
-- Backend: protobuf and boto3 (publish job); FastAPI, uvicorn, and psycopg 3 (local API)
+- Backend: protobuf and boto3 (publish job); FastAPI, uvicorn, and psycopg 3 (older local API)
+- Local development: Wrangler (runs the Pages Function with a local R2 bucket)
 - Data: Spacebook OMM catalog; PostgreSQL for local development
 - Tooling: protoc for generating Python and TypeScript code from `shared/omm.proto`
 
