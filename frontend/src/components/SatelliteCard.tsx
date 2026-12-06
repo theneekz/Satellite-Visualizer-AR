@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import type { PositionsSnapshot, SatelliteInfo } from "../api/satellites";
 import type { LiveState } from "./liveState";
-import { useContainTouches } from "../hooks/useContainTouches";
 import { useSheetDrag } from "../hooks/useSheetDrag";
 import SheetHandle from "./SheetHandle";
 import Tooltip from "./Tooltip";
@@ -169,7 +168,6 @@ function SatelliteCard({
   // and the handle expands it to the full details. Wider screens always show everything.
   const [expanded, setExpanded] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
-  useContainTouches(sheetRef, ".satellite-card__body");
 
   function handleDragEnd(deltaY: number) {
     if (deltaY < -DRAG_THRESHOLD) setExpanded(true);
@@ -180,10 +178,12 @@ function SatelliteCard({
     }
   }
 
-  // The whole title area drags the sheet, not only the handle, so it's easy to grab.
+  // A touch drags the sheet from anywhere on it. A mouse drags it from the
+  // whole title area, not only the handle, so it's easy to grab.
   const dragHandlers = useSheetDrag({
     sheetRef,
     canGrow: !expanded,
+    scrollAreas: ".satellite-card__body",
     onDragEnd: handleDragEnd,
   });
 

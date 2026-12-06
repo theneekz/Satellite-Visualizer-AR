@@ -1,5 +1,4 @@
 import { useRef, type ReactNode } from "react";
-import { useContainTouches } from "../hooks/useContainTouches";
 import { useSheetDrag } from "../hooks/useSheetDrag";
 import SheetHandle from "./SheetHandle";
 import "./SidePanel.css";
@@ -22,10 +21,6 @@ const XR_MODES: { mode: XRSessionMode; label: string }[] = [
   { mode: "immersive-vr", label: "Enter VR" },
   { mode: "immersive-ar", label: "Enter AR" },
 ];
-
-// On phones, the handle and each section's heading drag the drawer sheet.
-const DRAG_FROM =
-  ".sheet-handle, .side-panel__site-title, .side-panel__title, .satellite-list__title";
 
 const DESTINATIONS: { id: PanelSection; label: string; icon: ReactNode }[] = [
   { id: "about", label: "About", icon: <InfoIcon /> },
@@ -53,13 +48,13 @@ function SidePanel({
   children: ReactNode;
 }) {
   const drawerRef = useRef<HTMLDivElement>(null);
-  // The list scrolls inside its own element, which is inside the body.
-  useContainTouches(drawerRef, ".side-panel__body, .satellite-list__items");
-
+  // On phones a touch anywhere on the drawer drags it down to close it. The
+  // list scrolls inside its own element, which is inside the body.
   const dragHandlers = useSheetDrag({
     sheetRef: drawerRef,
     canGrow: false,
-    dragFrom: DRAG_FROM,
+    scrollAreas: ".side-panel__body, .satellite-list__items",
+    mouseDragFrom: ".sheet-handle",
     onDragEnd: (deltaY) => {
       if (deltaY > 60) onActiveChange(null);
     },
@@ -96,8 +91,8 @@ function SidePanel({
         {...dragHandlers}
         hidden={active === null}
       >
-        {/* On phones the drawer is a sheet that is always at full height, so the handle closes it
-            with a tap or a drag down. */}
+        {/* On phones the drawer is a sheet that is always at full height,
+            so a tap on the handle or a drag down closes it. */}
         <SheetHandle label="Close panel" onTap={() => onActiveChange(null)} />
         {/* Only the body scrolls, so the handle stays at the top of the sheet. */}
         <div className="side-panel__body">

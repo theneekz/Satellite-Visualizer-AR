@@ -309,14 +309,6 @@
     border-radius: 16px 16px 0 0;
   }
 
-  /* Section headings also drag the sheet (see DRAG_FROM in SidePanel.tsx), so the browser
-     mustn't scroll or zoom the page from them. */
-  .side-panel__site-title,
-  .side-panel__title,
-  .side-panel .satellite-list__title {
-    touch-action: none;
-  }
-
   /* Keeps the longer sections reachable on short screens. */
   .side-panel__body {
     overflow-y: auto;
